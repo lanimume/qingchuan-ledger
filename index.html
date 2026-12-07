@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>晴川人才 · 合同台账 (云同步版)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            background: #f5f7fc;
+            padding: 2rem 1.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        .dashboard {
+            max-width: 1750px;
+            width: 100%;
+            background: transparent;
+        }
+
+        .header-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.75rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .title-block h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: #0b1a33;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .subhead {
+            color: #5a6a85;
+            font-size: 0.9rem;
+            font-weight: 400;
+            margin-top: 0.3rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: white;
+            border: 1px solid #d9e1ec;
+            border-radius: 60px;
+            padding: 0.55rem 1.4rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #1e2e4a;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+            white-space: nowrap;
+        }
+
+        .btn:hover { background: #f0f4fe; border-color: #b8c8e0; }
+        .btn svg { width: 16px; height: 16px; stroke: #2d6bff; stroke-width: 2; fill: none; }
+        .btn-primary { background: #2d6bff; border-color: #2d6bff; color: white; }
+        .btn-primary svg { stroke: white; }
+        .btn-primary:hover { background: #1d5af0; }
+
+        .filter-bar {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 1rem;
+            padding: 0 1.2rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: #4a5b73;
+            font-weight: 500;
+        }
+
+        .filter-select {
+            padding: 0.4rem 0.8rem;
+            border: 1px solid #d9e1ec;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: #182a44;
+            outline: none;
+            background: #ffffff;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .filter-select:focus { border-color: #2d6bff; }
+
+        .table-card {
+            background: #ffffff;
+            border-radius: 28px;
+            box-shadow: 0 20px 35px -10px rgba(0, 20, 40, 0.08), 0 4px 12px rgba(0, 0, 0, 0.02);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .table-scroll-container {
+            overflow: auto;
+            max-height: calc(100vh - 260px);
+            position: relative;
+        }
+
+        .table-scroll-container::-webkit-scrollbar { width: 10px; height: 12px; }
+        .table-scroll-container::-webkit-scrollbar-track { background: #f4f7fb; border-radius: 4px; }
+        .table-scroll-container::-webkit-scrollbar-thumb { background: #c2d1e5; border-radius: 4px; border: 2px solid #f4f7fb; }
+        .table-scroll-container::-webkit-scrollbar-thumb:hover { background: #a3b8d4; }
+
+        .ledger-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            min-width: 1900px;
+            font-size: 0.85rem;
+        }
+
+        .ledger-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            text-align: left;
+            padding: 0.9rem 0.8rem;
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #60738e;
+            background: #fafcff;
+            border-bottom: 2px solid #e9eef5;
+            white-space: nowrap;
+            height: 52px;
+        }
+
+        .ledger-table tbody tr:hover { background-color: #fafcff; }
+
+        .ledger-table td {
+            padding: 0.9rem 0.8rem;
+            color: #182a44;
+            border-bottom: 1px solid #f0f4fa;
+            vertical-align: middle;
+            white-space: normal;
+            line-height: 1.4;
+            background-color: #ffffff;
+        }
+
+        .ledger-table th:nth-child(1), .ledger-table td:nth-child(1) {
+            position: sticky; left: 0; z-index: 10; background-color: #ffffff; background-clip: padding-box;
+            font-weight: 600; color: #1e3f7a; white-space: nowrap; width: 65px; min-width: 65px; max-width: 65px; text-align: center; border-right: 1px solid #e2e8f0;
+        }
+        .ledger-table th:nth-child(2), .ledger-table td:nth-child(2) {
+            position: sticky; left: 65px; z-index: 10; background-color: #ffffff; background-clip: padding-box;
+            width: 110px; min-width: 110px; max-width: 110px; border-right: 1px solid #e2e8f0;
+        }
+        .ledger-table th:nth-child(3), .ledger-table td:nth-child(3) {
+            position: sticky; left: 175px; z-index: 10; background-color: #ffffff; background-clip: padding-box;
+            width: 140px; min-width: 140px; max-width: 140px; border-right: 1px solid #e2e8f0;
+        }
+        .ledger-table th:nth-child(4), .ledger-table td:nth-child(4) {
+            position: sticky; left: 315px; z-index: 10; background-color: #ffffff; background-clip: padding-box;
+            width: 260px; min-width: 260px; max-width: 260px; border-right: 2px solid #e2e8f0; box-shadow: 4px 0 8px -4px rgba(0,0,0,0.05);
+        }
+
+        .ledger-table thead th:nth-child(1), .ledger-table thead th:nth-child(2), .ledger-table thead th:nth-child(3), .ledger-table thead th:nth-child(4) { z-index: 40; background-color: #fafcff; }
+        .ledger-table tbody tr:hover td:nth-child(1), .ledger-table tbody tr:hover td:nth-child(2), .ledger-table tbody tr:hover td:nth-child(3), .ledger-table tbody tr:hover td:nth-child(4) { background-color: #fafcff; }
+
+        .editable { position: relative; }
+        .editable input, .editable select {
+            width: 100%; min-width: 120px; padding: 0.35rem 0.5rem; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 0.85rem; font-family: inherit; background: #ffffff; color: #182a44; transition: all 0.15s; outline: none;
+        }
+        .ledger-table td:nth-child(15) input { min-width: 240px; width: 240px; }
+        .editable input:focus, .editable select:focus { border-color: #2d6bff; box-shadow: 0 0 0 3px rgba(45, 107, 255, 0.15); }
+        .editable input[data-field="revenue"] { font-weight: 500; color: #0f6e3f; }
+
+        .ledger-table td.numeric, .ledger-table th.numeric { text-align: right; }
+        .ledger-table td.numeric input { text-align: right; }
+
+        .contract-badge { display: inline-block; background: #eef3fe; padding: 0.25rem 0.75rem; border-radius: 30px; font-size: 0.75rem; font-weight: 500; color: #1e4f9e; }
+        .include-check { display: flex; align-items: center; justify-content: center; }
+        .include-check input[type="checkbox"] { width: 18px; height: 18px; accent-color: #2d6bff; cursor: pointer; }
+        .excluded-revenue { opacity: 0.55; text-decoration: line-through; }
+
+        .select-profit, .select-risk {
+            border: 1px solid #e2e8f0; background: #ffffff; border-radius: 8px; padding: 0.35rem 0.3rem; font-size: 0.85rem; color: #182a44; width: 100%; min-width: 100px; cursor: pointer; font-weight: 500;
+        }
+        .profit-yes { color: #d14b4b !important; background-color: #fff5f5 !important; border-color: #f8caca !important; }
+        .profit-no { color: #2e7d32 !important; background-color: #f1f8f1 !important; border-color: #c8e6c9 !important; }
+        .risk-high { color: #d14b4b !important; background-color: #fff5f5 !important; border-color: #f8caca !important; }
+        .risk-mid { color: #b06d00 !important; background-color: #fffbf0 !important; border-color: #fae5b5 !important; }
+        .risk-low { color: #2e7d32 !important; background-color: #f1f8f1 !important; border-color: #c8e6c9 !important; }
+
+        .table-footer {
+            display: flex; justify-content: flex-end; align-items: center; padding: 1rem 1.5rem; background: #ffffff; border-top: 1px solid #e9eef5; flex-wrap: wrap; gap: 1.2rem;
+        }
+        .total-badge { background: #eef3fe; padding: 0.5rem 1.5rem; border-radius: 50px; display: flex; align-items: center; gap: 0.8rem; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.02); }
+        .total-badge span:first-child { font-weight: 400; color: #4d627c; }
+        .total-badge .total-amount { font-weight: 700; font-size: 1.25rem; color: #0f3e7c; }
+        .total-badge .total-note { font-size: 0.7rem; color: #7a8ea8; font-weight: 400; }
+
+        .toast-message {
+            position: fixed; bottom: 2rem; right: 2rem; background: #1b2b46; color: white; font-size: 0.85rem; padding: 0.8rem 1.6rem; border-radius: 40px; box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.3); opacity: 0; transform: translateY(10px); transition: all 0.2s; pointer-events: none; z-index: 999;
+        }
+        .toast-message.show { opacity: 1; transform: translateY(0); }
+        .file-input { display: none; }
+
+        /* 同步状态指示器 */
+        .sync-status {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+            background: #e2e8f0;
+            color: #475569;
+            margin-left: 10px;
+            font-weight: normal;
+        }
+        .sync-status.syncing { background: #fef08a; color: #854d0e; }
+        .sync-status.success { background: #bbf7d0; color: #166534; }
+        .sync-status.error { background: #fecaca; color: #991b1b; }
+
+        @media (max-width: 800px) {
+            body { padding: 1rem; }
+            .table-scroll-container { max-height: calc(100vh - 220px); }
+            .action-buttons { width: 100%; justify-content: flex-end; }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="header-section">
+            <div class="title-block">
+                <h1>
+                    晴川人才 · 合同台账 
+                    <span id="syncStatus" class="sync-status">正在连接</span>
+                </h1>
+                <div class="subhead">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5a6a85" stroke-width="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M12 6v6l4 2" />
+                    </svg>
+                    双击单元格可编辑 · 修改自动保存至云端
+                </div>
+            </div>
+            <div class="action-buttons">
+                <button class="btn btn-primary" id="resetDataBtn">
+                    <svg viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 9-9m0 0v6m0-6h6" />
+                    </svg>
+                    重置默认数据
+                </button>
+            </div>
+        </div>
+
+        <div class="filter-bar">
+            <div class="filter-group">
+                <label for="filterProfit">是否盈利：</label>
+                <select id="filterProfit" class="filter-select">
+                    <option value="all">全部</option>
+                    <option value="是">是</option>
+                    <option value="否">否</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="filterRisk">合同风险：</label>
+                <select id="filterRisk" class="filter-select">
+                    <option value="all">全部</option>
+                    <option value="低">低</option>
+                    <option value="中">中</option>
+                    <option value="高">高</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="table-card">
+            <div class="table-scroll-container">
+                <table class="ledger-table" id="ledgerTable">
+                    <thead>
+                        <tr>
+                            <th style="text-align: center;">#</th>
+                            <th>合同类型</th>
+                            <th>合同主体</th>
+                            <th>对方公司名称</th>
+                            <th>合同费用情况</th>
+                            <th>合同起始日期</th>
+                            <th>合同终止日期</th>
+                            <th class="numeric">营收预估(万元)</th>
+                            <th style="text-align: center; width: 90px;">计入营收预估合计</th>
+                            <th>我方对接人</th>
+                            <th>客户对接人</th>
+                            <th>是否盈利</th>
+                            <th class="numeric">待回款金额(万元)</th>
+                            <th>合同风险</th>
+                            <th>备注</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+
+            <div class="table-footer">
+                <div class="total-badge">
+                    <span>营收预估合计</span>
+                    <span class="total-amount" id="totalRevenue">0.00</span>
+                    <span>万元</span>
+                    <span class="total-note">（当前视图数据加总）</span>
+                </div>
+                <div class="total-badge">
+                    <span>待回款金额合计</span>
+                    <span class="total-amount" id="totalPendingPayment">0.00</span>
+                    <span>万元</span>
+                    <span class="total-note">（当前视图数据加总）</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-message" id="toast">数据已保存</div>
+
+    <script>
+        (function() {
+            // ==========================================
+            // 【请在这里填入你的 JSONBin 信息】
+            // ==========================================
+            const JSONBIN_BIN_ID = "6b161d8e9ae09061bb9c7f95";       // 例如: "64a598039d312622a37ab8a2"
+            const JSONBIN_MASTER_KEY = "$2a$10$QY7uSa2kBYPpPoYSoUL1L.6Zh6mZtQVX5zAIqiKTswZTRItKYPiVa"; // 例如: "$2a$10$XxxXX..."
+            // ==========================================
+
+            // 判断是否已经配置好
+            const isConfigured = JSONBIN_BIN_ID !== "填入你的Bin_ID" && JSONBIN_MASTER_KEY !== "填入你的Master_Key";
+
+            const defaultData = [
+                { id: 1, contractType: "劳务派遣", entity: "晴川人才硚口分公司", client: "武汉市硚口区宝丰街道办事处", fee: "50元/人/月", startDate: "2026-01-01", endDate: "2026-12-31", revenue: 218749.94 / 10000 * 12, contactMe: "张诗雯", contactClient: "党建办、团委(刘俐君）/工会(唐珺箐)/妇联（吴慧莉）/地大拆迁办(曾雨辰)/城管（龚雪）", includeInTotal: false, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 2, contractType: "劳务派遣", entity: "晴川人才", client: "汉阳区教育局", fee: "53.4元/人/月", startDate: "2026-01-01", endDate: "2026-12-31", revenue: (2545.31 + 19) * 12, contactMe: "何明哲", contactClient: "教育局：程思主任、丁志鸿老师", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 3, contractType: "劳务派遣", entity: "晴川人才", client: "汉阳区白鹤幼儿园食堂", fee: "59元/人/月", startDate: "2026-02-01", endDate: "2027-01-31", revenue: 18205 / 10000 * 11, contactMe: "何明哲", contactClient: "70所学校+12家幼儿园食堂 具体对接人详见协同表 https://doc.weixin.qq.com/sheet/e3_AV8AFwZaAKQCNUemcppUZS0al8s3R?scode=AOoAfwffAHMRLAtNeBAaoArQaAAIo&tab=000001", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 4, contractType: "劳务派遣", entity: "晴川人才", client: "汉阳区晨光第二幼儿园食堂", fee: "59元/人/月", startDate: "2026-02-01", endDate: "2027-01-31", revenue: 32258.84 / 10000 * 11, contactMe: "何明哲", contactClient: "", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 5, contractType: "劳务派遣", entity: "晴川人才", client: "汉阳区德才幼儿园食堂", fee: "59元/人/月", startDate: "2026-02-01", endDate: "2027-01-31", revenue: 17911.37 / 10000 * 11, contactMe: "何明哲", contactClient: "", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 6, contractType: "劳务派遣", entity: "晴川人才", client: "汉阳区黄金口幼儿园食堂", fee: "59元/人/月", startDate: "2026-02-01", endDate: "2027-01-31", revenue: 10598.79 / 10000 * 11, contactMe: "何明哲", contactClient: "", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 7, contractType: "劳务派遣", entity: "晴川人才", client: "汉阳区机关幼儿园食堂", fee: "59元/人/月", startDate: "2026-01-01", endDate: "2026-12-31", revenue: 40331 / 10000 * 12, contactMe: "何明哲", contactClient: "", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 8, contractType: "劳务派遣", entity: "晴川人才", client: "汉阳区江汉二桥幼儿园食堂", fee: "59元/人/月", startDate: "2026-02-01", endDate: "2027-01-31", revenue: 15835 / 10000 * 11, contactMe: "何明哲", contactClient: "", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 9, contractType: "劳务派遣", entity: "晴川人才", client: "汉阳区玫瑰第二幼儿园食堂", fee: "59元/人/月", startDate: "2026-05-01", endDate: "2026-12-31", revenue: 14954.3 / 10000 * 7, contactMe: "何明哲", contactClient: "", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 10, contractType: "劳务派遣", entity: "晴川人才", client: "汉阳区玫瑰幼儿园食堂", fee: "59元/人/月", startDate: "2026-02-01", endDate: "2027-01-31", revenue: 12170 / 10000 * 11, contactMe: "何明哲", contactClient: "", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 11, contractType: "劳务派遣", entity: "晴川人才", client: "汉阳区晴川阁幼儿园食堂", fee: "59元/人/月", startDate: "2026-02-01", endDate: "2027-01-31", revenue: 17001.37 / 10000 * 11, contactMe: "何明哲", contactClient: "", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 12, contractType: "劳务派遣", entity: "晴川人才", client: "汉阳区玉龙幼儿园食堂", fee: "59元/人/月", startDate: "2026-02-01", endDate: "2027-01-31", revenue: 14160.33 / 10000 * 11, contactMe: "何明哲", contactClient: "", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 13, contractType: "劳务派遣", entity: "晴川人才", client: "汉阳区知音幼儿园食堂", fee: "59元/人/月", startDate: "2026-01-01", endDate: "2026-12-31", revenue: 35075 / 10000 * 12, contactMe: "何明哲", contactClient: "", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 14, contractType: "劳务派遣", entity: "晴川人才", client: "汉阳区钟家村幼儿园食堂", fee: "59元/人/月", startDate: "2026-01-01", endDate: "2026-12-31", revenue: 14220.58 / 10000 * 12, contactMe: "何明哲", contactClient: "", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 15, contractType: "劳务派遣", entity: "晴川人才", client: "武汉华劢商业管理有限公司", fee: "100元/人/月", startDate: "2025-07-01", endDate: "2027-06-30", revenue: 46034 / 10000 * 16, contactMe: "张诗雯", contactClient: "商娟", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 16, contractType: "劳务派遣", entity: "晴川人才", client: "武汉元慧置业有限公司", fee: "100元/人/月", startDate: "2025-07-01", endDate: "2027-06-30", revenue: 8312.5 / 10000 * 16, contactMe: "张诗雯", contactClient: "商娟", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 17, contractType: "劳务派遣", entity: "晴川人才", client: "武汉远洋商业管理有限公司", fee: "100元/人/月", startDate: "2025-07-01", endDate: "2027-06-30", revenue: 9323.22 / 10000 * 16, contactMe: "张诗雯", contactClient: "胡雪青", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 18, contractType: "劳务派遣", entity: "晴川人才", client: "合肥远庐置业有限公司", fee: "100元/人/月", startDate: "2025-09-01", endDate: "2026-12-31", revenue: 133468 / 10000 * 14, contactMe: "张诗雯", contactClient: "商娟", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 19, contractType: "劳务派遣", entity: "晴川人才", client: "远洋建设管理（南昌）有限公司", fee: "100元/人/月", startDate: "2025-09-01", endDate: "2027-08-31", revenue: 34157.93 / 10000 * 14, contactMe: "张诗雯", contactClient: "商娟", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 20, contractType: "劳务派遣", entity: "晴川人才", client: "武汉弘盛永泰置业有限公司", fee: "100元/人/月", startDate: "2026-04-01", endDate: "2028-03-31", revenue: 104483.98 / 10000 * 8, contactMe: "张诗雯", contactClient: "商娟", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 21, contractType: "劳务派遣", entity: "晴川人才", client: "武汉市青少年教育办公室", fee: "80元/人/月", startDate: "2025-11-01", endDate: "2027-12-31", revenue: 12664.1 / 10000 * 8, contactMe: "张诗雯", contactClient: "刘莉莉", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 22, contractType: "劳务派遣", entity: "晴川人才", client: "武汉市青少年发展基金会", fee: "80元/人/月", startDate: "2026-01-01", endDate: "2027-12-31", revenue: 14622.68 / 10000 * 12, contactMe: "张诗雯", contactClient: "李津", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 23, contractType: "劳务派遣", entity: "晴川人才", client: "武汉晴川商业服务有限责任公司", fee: "50元/人/月", startDate: "2026-06-01", endDate: "2028-05-31", revenue: 12887.25 / 10000 * 7, contactMe: "张诗雯", contactClient: "熊文倩", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 24, contractType: "劳务外包", entity: "晴川人才", client: "中国人保武汉市分公司", fee: "23元/人/月", startDate: "2026-04-01", endDate: "2028-12-31", revenue: 278909 / 10000 * 9, contactMe: "张诗雯", contactClient: "徐倩", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 25, contractType: "劳务外包", entity: "晴川人才", client: "武汉良友物业管理有限公司", fee: "47000元/月", startDate: "2026-07-01", endDate: "2026-12-31", revenue: 4.7 * 6, contactMe: "汪前", contactClient: "沙总", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 26, contractType: "劳动关系咨询", entity: "晴川人才", client: "湖北省为源教育投资有限公司", fee: "30000元", startDate: "2026-03-01", endDate: "2027-02-28", revenue: 3, contactMe: "李兆扬", contactClient: "袁总13437123480", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 27, contractType: "劳动关系咨询", entity: "晴川人才", client: "武汉市汉阳市政建设集团有限公司", fee: "30000元", startDate: "2026-07-15", endDate: "2027-07-14", revenue: 3, contactMe: "李兆扬", contactClient: "张部长13277989517", includeInTotal: false, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" }
+            ];
+
+            let currentData = [];
+            let filteredData = []; 
+
+            const tbody = document.getElementById('tableBody');
+            const totalSpan = document.getElementById('totalRevenue');
+            const totalPendingSpan = document.getElementById('totalPendingPayment');
+            const toast = document.getElementById('toast');
+            const syncStatus = document.getElementById('syncStatus');
+            
+            const filterProfit = document.getElementById('filterProfit');
+            const filterRisk = document.getElementById('filterRisk');
+
+            function showToast(message = '数据已保存') {
+                toast.textContent = message;
+                toast.classList.add('show');
+                setTimeout(() => { toast.classList.remove('show'); }, 2000);
+            }
+
+            function setSyncStatus(status, text) {
+                syncStatus.className = 'sync-status ' + status;
+                syncStatus.textContent = text;
+            }
+
+            // ==========================================
+            // 云端同步核心逻辑 (JSONBin)
+            // ==========================================
+            async function fetchFromCloud() {
+                if (!isConfigured) return null;
+                try {
+                    setSyncStatus('syncing', '正在同步...');
+                    const res = await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}/latest`, {
+                        method: 'GET',
+                        headers: { 'X-Master-Key': JSONBIN_MASTER_KEY }
+                    });
+                    if (!res.ok) throw new Error('网络请求失败');
+                    const json = await res.json();
+                    setSyncStatus('success', '云端已同步');
+                    return json.record;
+                } catch (e) {
+                    console.error('读取云端失败:', e);
+                    setSyncStatus('error', '同步失败');
+                    return null;
+                }
+            }
+
+            async function saveToCloud(data) {
+                if (!isConfigured) return;
+                try {
+                    setSyncStatus('syncing', '正在保存...');
+                    const res = await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-Master-Key': JSONBIN_MASTER_KEY
+                        },
+                        body: JSON.stringify(data)
+                    });
+                    if (!res.ok) throw new Error('网络请求失败');
+                    setSyncStatus('success', '云端已同步');
+                } catch (e) {
+                    console.error('保存到云端失败:', e);
+                    setSyncStatus('error', '保存失败，请检查网络');
+                    showToast('保存失败，请检查网络或Key');
+                }
+            }
+
+            // ==========================================
+            // 本地与云端数据交互
+            // ==========================================
+            async function initData(useDefault = false) {
+                if (useDefault) {
+                    currentData = JSON.parse(JSON.stringify(defaultData));
+                    await saveToCloud(currentData);
+                } else {
+                    const cloudData = await fetchFromCloud();
+                    if (cloudData && Array.isArray(cloudData) && cloudData.length > 0) {
+                        currentData = cloudData;
+                    } else {
+                        currentData = JSON.parse(JSON.stringify(defaultData));
+                    }
+                }
+                
+                currentData.forEach(item => {
+                    if (item.includeInTotal === undefined) item.includeInTotal = true;
+                    if (item.isProfitable === undefined) item.isProfitable = "";
+                    if (item.pendingPayment === undefined) item.pendingPayment = 0;
+                    if (item.riskLevel === undefined) item.riskLevel = "";
+                    if (item.remark === undefined) item.remark = "";
+                });
+                
+                filterProfit.value = 'all';
+                filterRisk.value = 'all';
+                applyFilters();
+            }
+
+            // 工具函数（求和）
+            function computeTotalRevenue(data) {
+                let total = 0;
+                data.forEach(item => {
+                    if (item.includeInTotal === false) return;
+                    total += (Number(item.revenue) || 0);
+                });
+                return total;
+            }
+
+            function computeTotalPendingPayment(data) {
+                let total = 0;
+                data.forEach(item => { total += (Number(item.pendingPayment) || 0); });
+                return total;
+            }
+
+            function updateTotalDisplay() {
+                totalSpan.textContent = computeTotalRevenue(filteredData).toFixed(2);
+                totalPendingSpan.textContent = computeTotalPendingPayment(filteredData).toFixed(2);
+            }
+
+            // 各种操作的保存包装
+            function triggerSave() {
+                saveToCloud(currentData);
+            }
+
+            // 渲染表格
+            function renderTable(data) {
+                if (!tbody) return;
+                tbody.innerHTML = '';
+                filteredData = [...data]; 
+
+                data.forEach((item, index) => {
+                    const tr = document.createElement('tr');
+                    tr.dataset.id = item.id;
+
+                    const tdNum = document.createElement('td');
+                    tdNum.textContent = item.id;
+                    tr.appendChild(tdNum);
+
+                    const tdType = document.createElement('td');
+                    const badge = document.createElement('span');
+                    badge.className = 'contract-badge';
+                    badge.textContent = item.contractType;
+                    tdType.appendChild(badge);
+                    tr.appendChild(tdType);
+
+                    tr.appendChild(createEditableCell(item, 'entity', index));
+                    tr.appendChild(createEditableCell(item, 'client', index));
+                    tr.appendChild(createEditableCell(item, 'fee', index));
+                    tr.appendChild(createEditableCell(item, 'startDate', index));
+                    tr.appendChild(createEditableCell(item, 'endDate', index));
+
+                    const tdRevenue = document.createElement('td');
+                    tdRevenue.className = 'editable numeric';
+                    const revInput = document.createElement('input');
+                    revInput.type = 'number';
+                    revInput.step = '0.01';
+                    revInput.value = Number(item.revenue).toFixed(2);
+                    revInput.dataset.field = 'revenue';
+                    revInput.dataset.id = item.id;
+                    revInput.dataset.index = index;
+                    revInput.addEventListener('change', handleInputChange);
+                    revInput.addEventListener('blur', handleInputChange);
+                    if (item.includeInTotal === false) revInput.classList.add('excluded-revenue');
+                    tdRevenue.appendChild(revInput);
+                    tr.appendChild(tdRevenue);
+
+                    const tdInclude = document.createElement('td');
+                    tdInclude.className = 'include-check';
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.checked = item.includeInTotal !== false;
+                    checkbox.dataset.field = 'includeInTotal';
+                    checkbox.dataset.id = item.id;
+                    checkbox.dataset.index = index;
+                    checkbox.addEventListener('change', handleCheckboxChange);
+                    tdInclude.appendChild(checkbox);
+                    tr.appendChild(tdInclude);
+
+                    tr.appendChild(createEditableCell(item, 'contactMe', index));
+                    tr.appendChild(createEditableCell(item, 'contactClient', index));
+
+                    const profitOptions = [
+                        { value: "", label: "—" },
+                        { value: "是", label: "是" },
+                        { value: "否", label: "否" }
+                    ];
+                    tr.appendChild(createSelectCell(item, 'isProfitable', index, profitOptions, 'select-profit'));
+
+                    const tdPending = document.createElement('td');
+                    tdPending.className = 'editable numeric';
+                    const pendingInput = document.createElement('input');
+                    pendingInput.type = 'number';
+                    pendingInput.step = '0.01';
+                    pendingInput.value = Number(item.pendingPayment).toFixed(2);
+                    pendingInput.dataset.field = 'pendingPayment';
+                    pendingInput.dataset.id = item.id;
+                    pendingInput.dataset.index = index;
+                    pendingInput.addEventListener('change', handleInputChange);
+                    pendingInput.addEventListener('blur', handleInputChange);
+                    tdPending.appendChild(pendingInput);
+                    tr.appendChild(tdPending);
+
+                    const riskOptions = [
+                        { value: "", label: "—" },
+                        { value: "低", label: "低" },
+                        { value: "中", label: "中" },
+                        { value: "高", label: "高" }
+                    ];
+                    tr.appendChild(createSelectCell(item, 'riskLevel', index, riskOptions, 'select-risk'));
+
+                    const tdRemark = document.createElement('td');
+                    tdRemark.className = 'editable';
+                    const remarkInput = document.createElement('input');
+                    remarkInput.type = 'text';
+                    remarkInput.value = item.remark || '';
+                    remarkInput.dataset.field = 'remark';
+                    remarkInput.dataset.id = item.id;
+                    remarkInput.dataset.index = index;
+                    remarkInput.style.width = '240px';
+                    remarkInput.style.minWidth = '240px';
+                    remarkInput.addEventListener('change', handleInputChange);
+                    remarkInput.addEventListener('blur', handleInputChange);
+                    tdRemark.appendChild(remarkInput);
+                    tr.appendChild(tdRemark);
+
+                    tbody.appendChild(tr);
+                });
+
+                updateTotalDisplay();
+            }
+
+            function createEditableCell(item, field, index) {
+                const td = document.createElement('td');
+                td.className = 'editable';
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = item[field] || '';
+                input.dataset.field = field;
+                input.dataset.id = item.id;
+                input.dataset.index = index;
+                input.addEventListener('change', handleInputChange);
+                input.addEventListener('blur', handleInputChange);
+                td.appendChild(input);
+                return td;
+            }
+
+            function updateSelectColor(selectEl, field, value) {
+                selectEl.classList.remove('profit-yes', 'profit-no', 'risk-high', 'risk-mid', 'risk-low');
+                if (field === 'isProfitable') {
+                    if (value === '是') selectEl.classList.add('profit-yes');
+                    else if (value === '否') selectEl.classList.add('profit-no');
+                } else if (field === 'riskLevel') {
+                    if (value === '高') selectEl.classList.add('risk-high');
+                    else if (value === '中') selectEl.classList.add('risk-mid');
+                    else if (value === '低') selectEl.classList.add('risk-low');
+                }
+            }
+
+            function createSelectCell(item, field, index, options, className) {
+                const td = document.createElement('td');
+                td.className = 'editable';
+                const select = document.createElement('select');
+                select.className = className || 'select-profit';
+                select.dataset.field = field;
+                select.dataset.id = item.id;
+                select.dataset.index = index;
+                options.forEach(opt => {
+                    const option = document.createElement('option');
+                    option.value = opt.value;
+                    option.textContent = opt.label;
+                    select.appendChild(option);
+                });
+                select.value = item[field] || "";
+                updateSelectColor(select, field, select.value);
+                select.addEventListener('change', handleSelectChange);
+                td.appendChild(select);
+                return td;
+            }
+
+            function applyFilters() {
+                const profitVal = filterProfit.value;
+                const riskVal = filterRisk.value;
+
+                const result = currentData.filter(item => {
+                    const matchProfit = profitVal === 'all' || item.isProfitable === profitVal;
+                    const matchRisk = riskVal === 'all' || item.riskLevel === riskVal;
+                    return matchProfit && matchRisk;
+                });
+
+                renderTable(result);
+            }
+
+            function handleInputChange(e) {
+                const input = e.target;
+                const field = input.dataset.field;
+                const id = Number(input.dataset.id);
+                const targetItem = currentData.find(item => item.id === id);
+                if (!targetItem) return;
+
+                let newValue = input.value;
+                let oldValue = targetItem[field];
+
+                if (field === 'revenue' || field === 'pendingPayment') {
+                    oldValue = Number(oldValue) || 0;
+                    newValue = parseFloat(newValue);
+                    if (isNaN(newValue)) newValue = 0;
+                    input.value = Number(newValue).toFixed(2);
+                } else {
+                    oldValue = oldValue || '';
+                    newValue = newValue || '';
+                }
+
+                if (oldValue === newValue) return;
+
+                targetItem[field] = newValue;
+                triggerSave();
+                showToast();
+                
+                if (field === 'revenue' || field === 'pendingPayment') {
+                    const filteredItem = filteredData.find(item => item.id === id);
+                    if (filteredItem) filteredItem[field] = newValue;
+                    updateTotalDisplay();
+                }
+            }
+
+            function handleSelectChange(e) {
+                const select = e.target;
+                const field = select.dataset.field;
+                const id = Number(select.dataset.id);
+
+                const targetItem = currentData.find(item => item.id === id);
+                if (!targetItem) return;
+
+                const oldValue = targetItem[field] || '';
+                const newValue = select.value;
+
+                if (oldValue === newValue) return;
+
+                targetItem[field] = newValue;
+                updateSelectColor(select, field, newValue);
+                triggerSave();
+                showToast();
+
+                if (field === 'isProfitable' || field === 'riskLevel') {
+                    applyFilters();
+                }
+            }
+
+            function handleCheckboxChange(e) {
+                const checkbox = e.target;
+                const id = Number(checkbox.dataset.id);
+
+                const targetItem = currentData.find(item => item.id === id);
+                if (!targetItem) return;
+
+                const oldChecked = targetItem.includeInTotal !== false;
+                const newChecked = checkbox.checked;
+
+                if (oldChecked === newChecked) return;
+                targetItem.includeInTotal = newChecked;
+
+                const row = checkbox.closest('tr');
+                if (row) {
+                    const revenueInput = row.querySelector('input[data-field="revenue"]');
+                    if (revenueInput) {
+                        if (checkbox.checked) revenueInput.classList.remove('excluded-revenue');
+                        else revenueInput.classList.add('excluded-revenue');
+                    }
+                }
+
+                triggerSave();
+                showToast();
+                
+                const filteredItem = filteredData.find(item => item.id === id);
+                if (filteredItem) filteredItem.includeInTotal = newChecked;
+                updateTotalDisplay();
+            }
+
+            filterProfit.addEventListener('change', applyFilters);
+            filterRisk.addEventListener('change', applyFilters);
+
+            document.getElementById('resetDataBtn').addEventListener('click', function() {
+                if (confirm('确定要重置为默认数据吗？当前修改将丢失并同步覆盖云端数据（建议先备份）。')) {
+                    initData(true);
+                    showToast('已重置为默认数据并同步');
+                }
+            });
+
+            // 页面加载执行
+            window.addEventListener('load', () => initData(false));
+
+            document.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); });
+        })();
+    </script>
+</body>
+</html>
