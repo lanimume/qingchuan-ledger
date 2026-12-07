@@ -198,7 +198,7 @@
         .editable input, .editable select {
             width: 100%; min-width: 120px; padding: 0.35rem 0.5rem; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 0.85rem; font-family: inherit; background: #ffffff; color: #182a44; transition: all 0.15s; outline: none;
         }
-        .ledger-table td:nth-child(15) input { min-width: 240px; width: 240px; }
+        .ledger-table td:nth-child(15) input { min-width: 400px; width: 400px; }
         .editable input:focus, .editable select:focus { border-color: #2d6bff; box-shadow: 0 0 0 3px rgba(45, 107, 255, 0.15); }
         .editable input[data-field="revenue"] { font-weight: 500; color: #0f6e3f; }
 
@@ -246,6 +246,44 @@
         .sync-status.syncing { background: #fef08a; color: #854d0e; }
         .sync-status.success { background: #bbf7d0; color: #166534; }
         .sync-status.error { background: #fecaca; color: #991b1b; }
+
+        /* 备注列 tooltip */
+        .remark-cell { position: relative; }
+        .remark-tooltip {
+            position: absolute;
+            bottom: calc(100% + 6px);
+            left: 0;
+            min-width: 420px;
+            max-width: 680px;
+            padding: 10px 14px;
+            background: #1b2b46;
+            color: #fff;
+            font-size: 0.8rem;
+            line-height: 1.5;
+            border-radius: 10px;
+            box-shadow: 0 8px 24px -6px rgba(0,0,0,0.35);
+            white-space: pre-wrap;
+            word-break: break-word;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(4px);
+            transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+            pointer-events: none;
+            z-index: 100;
+        }
+        .remark-tooltip::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 18px;
+            border: 6px solid transparent;
+            border-top-color: #1b2b46;
+        }
+        .remark-cell:hover .remark-tooltip {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
 
         @media (max-width: 800px) {
             body { padding: 1rem; }
@@ -359,7 +397,7 @@
 
             const defaultData = [
                 { id: 1, contractType: "劳务派遣", entity: "晴川人才硚口分公司", client: "武汉市硚口区宝丰街道办事处", fee: "50元/人/月", startDate: "2026-01-01", endDate: "2026-12-31", revenue: 218749.94 / 10000 * 12, contactMe: "张诗雯", contactClient: "党建办、团委(刘俐君）/工会(唐珺箐)/妇联（吴慧莉）/地大拆迁办(曾雨辰)/城管（龚雪）", includeInTotal: false, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
-                { id: 2, contractType: "劳务派遣", entity: "晴川人才", client: "汉阳区教育局", fee: "53.4元/人/月", startDate: "2026-01-01", endDate: "2026-12-31", revenue: (2545.31 + 19) * 12, contactMe: "何明哲", contactClient: "教育局：程思主任、丁志鸿老师", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 2, contractType: "劳务派遣", entity: "晴川人才", client: "汉阳区教育局", fee: "53.4元/人/月", startDate: "2026-01-01", endDate: "2026-12-31", revenue: (2545.31 + 19) * 12, contactMe: "何明哲", contactClient: "教育局：程思主任、丁志鸿老师", includeInTotal: true, isProfitable: "", pendingPayment: 668526.75, riskLevel: "", remark: "武汉市芳草高级中学（74546.04）10月垫资派遣费用；武汉市第三十二中学（11974.11）10月垫资派遣费用；汉阳区教育局（582006.6）二季度服务费" },
                 { id: 3, contractType: "劳务派遣", entity: "晴川人才", client: "汉阳区白鹤幼儿园食堂", fee: "59元/人/月", startDate: "2026-02-01", endDate: "2027-01-31", revenue: 18205 / 10000 * 11, contactMe: "何明哲", contactClient: "70所学校+12家幼儿园食堂 具体对接人详见协同表 https://doc.weixin.qq.com/sheet/e3_AV8AFwZaAKQCNUemcppUZS0al8s3R?scode=AOoAfwffAHMRLAtNeBAaoArQaAAIo&tab=000001", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
                 { id: 4, contractType: "劳务派遣", entity: "晴川人才", client: "汉阳区晨光第二幼儿园食堂", fee: "59元/人/月", startDate: "2026-02-01", endDate: "2027-01-31", revenue: 32258.84 / 10000 * 11, contactMe: "何明哲", contactClient: "", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
                 { id: 5, contractType: "劳务派遣", entity: "晴川人才", client: "汉阳区德才幼儿园食堂", fee: "59元/人/月", startDate: "2026-02-01", endDate: "2027-01-31", revenue: 17911.37 / 10000 * 11, contactMe: "何明哲", contactClient: "", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
@@ -384,7 +422,8 @@
                 { id: 24, contractType: "劳务外包", entity: "晴川人才", client: "中国人保武汉市分公司", fee: "23元/人/月", startDate: "2026-04-01", endDate: "2028-12-31", revenue: 278909 / 10000 * 9, contactMe: "张诗雯", contactClient: "徐倩", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
                 { id: 25, contractType: "劳务外包", entity: "晴川人才", client: "武汉良友物业管理有限公司", fee: "47000元/月", startDate: "2026-07-01", endDate: "2026-12-31", revenue: 4.7 * 6, contactMe: "汪前", contactClient: "沙总", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
                 { id: 26, contractType: "劳动关系咨询", entity: "晴川人才", client: "湖北省为源教育投资有限公司", fee: "30000元", startDate: "2026-03-01", endDate: "2027-02-28", revenue: 3, contactMe: "李兆扬", contactClient: "袁总13437123480", includeInTotal: true, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
-                { id: 27, contractType: "劳动关系咨询", entity: "晴川人才", client: "武汉市汉阳市政建设集团有限公司", fee: "30000元", startDate: "2026-07-15", endDate: "2027-07-14", revenue: 3, contactMe: "李兆扬", contactClient: "张部长13277989517", includeInTotal: false, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" }
+                { id: 27, contractType: "劳动关系咨询", entity: "晴川人才", client: "武汉市汉阳市政建设集团有限公司", fee: "30000元", startDate: "2026-07-15", endDate: "2027-07-14", revenue: 3, contactMe: "李兆扬", contactClient: "张部长13277989517", includeInTotal: false, isProfitable: "", pendingPayment: 0, riskLevel: "", remark: "" },
+                { id: 28, contractType: "劳务外包", entity: "晴川人才", client: "汉阳区食堂", fee: "", startDate: "", endDate: "", revenue: "", contactMe: "", contactClient: "", includeInTotal: false, isProfitable: "", pendingPayment: 237869.42, riskLevel: "", remark: "武汉市建港中学食堂（96809.75）2月份劳务费；武汉市汉阳区楚才小学食堂（25539）8月劳务费；武汉市汉阳区晴川英才初级中学食堂（21456）8月劳务费；钟家村小学食堂本部（2）5月发票与借款差额；武汉市汉阳区西大街国博小学食堂（32148）8月劳务费；武汉市二桥中学食堂（61914.67）8月劳务费" }
             ];
 
             let currentData = [];
@@ -594,19 +633,32 @@
                     ];
                     tr.appendChild(createSelectCell(item, 'riskLevel', index, riskOptions, 'select-risk'));
 
+                    // ===== 备注列：宽度调整为400px + tooltip =====
                     const tdRemark = document.createElement('td');
-                    tdRemark.className = 'editable';
+                    tdRemark.className = 'editable remark-cell';
                     const remarkInput = document.createElement('input');
                     remarkInput.type = 'text';
                     remarkInput.value = item.remark || '';
                     remarkInput.dataset.field = 'remark';
                     remarkInput.dataset.id = item.id;
                     remarkInput.dataset.index = index;
-                    remarkInput.style.width = '240px';
-                    remarkInput.style.minWidth = '240px';
+                    remarkInput.style.width = '400px';
+                    remarkInput.style.minWidth = '400px';
                     remarkInput.addEventListener('change', handleInputChange);
                     remarkInput.addEventListener('blur', handleInputChange);
                     tdRemark.appendChild(remarkInput);
+
+                    // tooltip 容器
+                    const tip = document.createElement('div');
+                    tip.className = 'remark-tooltip';
+                    tip.textContent = item.remark || '（暂无备注）';
+                    tdRemark.appendChild(tip);
+
+                    // 输入时实时更新 tooltip，避免未失焦时悬停显示旧内容
+                    remarkInput.addEventListener('input', () => {
+                        tip.textContent = remarkInput.value || '（暂无备注）';
+                    });
+
                     tr.appendChild(tdRemark);
 
                     tbody.appendChild(tr);
@@ -766,7 +818,7 @@
             filterRisk.addEventListener('change', applyFilters);
 
             document.getElementById('resetDataBtn').addEventListener('click', function() {
-                if (confirm('确定要重置为默认数据吗？当前修改将丢失并同步覆盖云端数据（建议先备份）。')) {
+                if (confirm('确定要重置为默认数据吗？当前修改将丢失并同步覆盖云端数据。')) {
                     initData(true);
                     showToast('已重置为默认数据并同步');
                 }
