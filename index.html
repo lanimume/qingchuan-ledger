@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>晴川人才 · 合同台账 (云同步版)</title>
+    <title>晴川人才 · 合同台账 (云同步版 + 导出)</title>
     <style>
         * {
             margin: 0;
@@ -84,6 +84,9 @@
         .btn-primary { background: #2d6bff; border-color: #2d6bff; color: white; }
         .btn-primary svg { stroke: white; }
         .btn-primary:hover { background: #1d5af0; }
+        .btn-export { background: #ffffff; border-color: #2d6bff; color: #2d6bff; }
+        .btn-export svg { stroke: #2d6bff; }
+        .btn-export:hover { background: #eef3fe; }
 
         .filter-bar {
             display: flex;
@@ -336,6 +339,14 @@
                 </div>
             </div>
             <div class="action-buttons">
+                <button class="btn btn-export" id="exportExcelBtn">
+                    <svg viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                    导出 Excel
+                </button>
                 <button class="btn btn-primary" id="resetDataBtn">
                     <svg viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M3 12a9 9 0 1 0 9-9m0 0v6m0-6h6" />
@@ -575,7 +586,9 @@
                 saveToCloud(currentData);
             }
 
+            // ==========================================
             // 渲染表格
+            // ==========================================
             function renderTable(data) {
                 if (!tbody) return;
                 tbody.innerHTML = '';
@@ -868,6 +881,104 @@
                 if (filteredItem) filteredItem.includeInTotal = newChecked;
                 updateTotalDisplay();
             }
+
+            // ==========================================
+            // 导出 Excel (CSV)
+            // ==========================================
+            function exportToExcel() {
+                // 使用当前筛选后的数据 (filteredData) 进行导出
+                if (!filteredData || filteredData.length === 0) {
+                    showToast('当前视图暂无数据可导出');
+                    return;
+                }
+
+                // 定义列顺序和表头（与界面一致）
+                const headers = [
+                    '#', '合同类型', '合同主体', '对方公司名称', '合同费用情况',
+                    '合同起始日期', '合同终止日期', '营收预估(万元)', '计入营收预估合计',
+                    '我方对接人', '客户对接人', '是否盈利', '待回款金额(元)', '合同风险', '备注'
+                ];
+
+                // 构建行数据
+                const rows = filteredData.map(item => {
+                    // 确保数值字段为数字格式，空值显示为空字符串
+                    const revenue = item.revenue !== undefined && item.revenue !== null && item.revenue !== '' 
+                        ? Number(item.revenue).toFixed(2) 
+                        : '';
+                    const pending = item.pendingPayment !== undefined && item.pendingPayment !== null && item.pendingPayment !== '' 
+                        ? Number(item.pendingPayment).toFixed(2) 
+                        : '';
+                    
+                    // 计入营收合计复选框: true -> "是", false -> "否"
+                    const includeText = item.includeInTotal !== false ? '是' : '否';
+                    
+                    return [
+                        item.id,
+                        item.contractType || '',
+                        item.entity || '',
+                        item.client || '',
+                        item.fee || '',
+                        item.startDate || '',
+                        item.endDate || '',
+                        revenue,
+                        includeText,
+                        item.contactMe || '',
+                        item.contactClient || '',
+                        item.isProfitable || '',
+                        pending,
+                        item.riskLevel || '',
+                        item.remark || ''
+                    ];
+                });
+
+                // 添加汇总行（与界面一致：营收合计、待回款合计）—— 可选，提升实用性
+                const totalRevenue = computeTotalRevenue(filteredData).toFixed(2);
+                const totalPending = computeTotalPendingPayment(filteredData).toFixed(2);
+                const totalRow = [
+                    '', '合计', '', '', '', '', '', totalRevenue, '', '', '', '', totalPending, '', ''
+                ];
+                // 将合计行插入到数据最后（也可以放在表头下方，这里放在最后更符合台账习惯）
+                // 但要避免用户觉得多余，我们放在最后一行，不加粗等格式（CSV不支持样式）
+                rows.push(totalRow);
+
+                // 构建CSV内容 (使用逗号分隔，并对含逗号/引号/换行的字段用双引号包裹)
+                const csvContent = [
+                    headers.map(h => `"${h}"`).join(','),  // 表头加引号确保安全
+                    ...rows.map(row => row.map(cell => {
+                        // 处理每个单元格：转为字符串，将双引号替换为两个双引号，然后包裹双引号
+                        let cellStr = String(cell ?? '');
+                        // 如果单元格包含逗号、换行或双引号，则用双引号包裹
+                        if (cellStr.includes(',') || cellStr.includes('"') || cellStr.includes('\n') || cellStr.includes('\r')) {
+                            cellStr = '"' + cellStr.replace(/"/g, '""') + '"';
+                        }
+                        return cellStr;
+                    }).join(','))
+                ].join('\r\n');  // 使用CRLF符合Windows Excel习惯
+
+                // 添加BOM处理UTF-8中文乱码 (尤其Windows Excel)
+                const BOM = '\uFEFF';
+                const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+
+                // 创建下载链接
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(blob);
+                link.href = url;
+                // 文件名包含日期时间
+                const now = new Date();
+                const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
+                const timeStr = now.toTimeString().slice(0, 8).replace(/:/g, '');
+                link.download = `合同台账_${dateStr}_${timeStr}.csv`;
+                
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+
+                showToast('报表已导出，请查看下载文件');
+            }
+
+            // 绑定导出按钮事件
+            document.getElementById('exportExcelBtn').addEventListener('click', exportToExcel);
 
             filterProfit.addEventListener('change', applyFilters);
             filterRisk.addEventListener('change', applyFilters);
